@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flood Stage</title>
+<meta name="claude:search" content="Flood Stage, an open-world driving, boating and chase game set in the real Miami. Streets, buildings, tides and weather come from open data for 2025, and the height and speed of the flood are calculated from GloFAS river flow, read with the riverpulse Python library. Six story missions, police chases, boats, helicopters, and passers-by you can talk to through Claude.">
+<meta name="description" content="A game about a flood in the real Miami. Streets, tide and weather are open data for 2025. The height and speed of the flood are calculated from GloFAS river flow with the Python library riverpulse. A prototype, not a flood warning.">
+<meta property="og:type" content="website"><meta property="og:title" content="Flood Stage"><meta property="og:url" content="https://sofia2027.github.io/flood-stage/">
+<meta property="og:description" content="A game about a flood in the real Miami. Streets, tide and weather are open data for 2025. The height and speed of the flood are calculated from GloFAS river flow with the Python library riverpulse. A prototype, not a flood warning.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23061a2b'/%3E%3Cpath d='M3 20c4 0 5-9 8-9s3 12 6 12 4-16 6-16 3 13 6 13' fill='none' stroke='%23ff9a4a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Source+Serif+4:ital,opsz,wght@1,8..60,600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+"earcut":"https://cdn.jsdelivr.net/npm/earcut@3.0.1/+esm"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="The game"></canvas>
+
+<div id="hud" hidden>
+  <div id="when"><div id="date">8 October 2025</div><div id="time">17:20</div>
+    <canvas id="year" width="440" height="80" aria-hidden="true"></canvas>
+    <div id="flow"><b id="q">17</b> m³/s <span id="usual"></span></div></div>
+  <div id="stat"><div id="stars" aria-label="Police interest"></div><div id="cash">$0</div></div>
+  <div id="goal" hidden><b id="gname"></b><span id="gtext"></span><i id="gtime"></i></div>
+  <div id="corner"><canvas id="mini"></canvas><svg id="needle" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 16 17 10 13.6 4 17Z"/></svg><div id="life"><i></i></div></div>
+  <div id="where"><div id="wet" hidden><b></b> <span></span></div><div id="street"></div><div id="hood"></div></div>
+  <div id="dash" hidden><div id="speed">0</div><div id="unit">km/h</div><div id="ride"></div></div>
+  <div id="radio"></div>
+  <div id="hint"></div>
+  <div id="subs" aria-live="polite"><b></b><span></span></div>
+  <div id="notes"></div>
+  <div id="bubbles"></div>
+  <div id="card"><div id="big"></div><div id="small"></div></div>
+</div>
+
+<div id="touch" hidden>
+  <div id="stick"><i></i></div>
+  <button data-b="gas">Go</button><button data-b="stop">Stop</button><button data-b="hand">Slide</button><button data-b="run">Run</button><button data-b="jump">Jump</button><button data-b="hit">Shove</button>
+  <button data-b="use">Get in</button><button data-b="talk">Talk</button><button data-b="map">Map</button><button data-b="job">Phone</button><button data-b="radio">Radio</button><button data-b="menu">Menu</button>
+</div>
+
+<form id="chat" class="panel" hidden autocomplete="off"><div id="who"><b></b><span></span></div><div id="lines" aria-live="polite"></div><div class="row"><input id="say" maxlength="240" placeholder="Say something" aria-label="Say something"><button type="submit">Say it</button><button type="button" id="bye">Walk away</button></div><p id="by" hidden>Claude writes the answers. What you type is sent to Claude and counts towards your own plan.</p></form>
+
+<div id="atlas" class="sheet" hidden><canvas id="big-map"></canvas><div id="legend"></div><button class="shut" id="map-shut" data-shut>Back to the street</button></div>
+
+<div id="pulse" class="sheet" hidden><div class="inner"><h2>One year of the Miami River</h2><p id="pulse-note"></p><label class="pick">Everglades gates <select id="pulse-gates"><option value="story">As in the story</option><option value="shut">Always shut</option><option value="open">Always open</option></select></label><canvas id="pulse-plot" width="1400" height="420" tabindex="0" role="img" aria-label="Daily flow of the Miami River in 2025"></canvas><div id="pulse-read"></div><button class="shut" data-shut>Back to the street</button></div></div>
+
+<div id="phone" class="sheet" hidden><div class="inner"><h2>Phone</h2><div class="cols">
+  <section><h3>Work</h3><div id="job-card" aria-live="polite"></div><div class="row"><button id="job-take" class="main" hidden>Take the job</button><button id="job-ask">Ask Nesta for a job</button><button id="job-any" hidden>Any job will do</button><button id="job-drop" hidden>Give up this mission</button></div></section>
+  <section><h3>Order a vehicle</h3><p id="car-note"></p><div id="cars"></div></section></div>
+  <button class="shut" data-shut>Back to the street</button></div></div>
+
+<div id="menu" class="sheet" hidden><div class="inner">
+  <h2>Paused</h2>
+  <div class="row" id="onward"><button id="retry" class="main" hidden></button><button id="resume" class="main">Back to the street</button></div>
+  <div class="cols"><section><h3>Story</h3><ol id="chapters"></ol></section>
+  <section><h3>Settings</h3>
+    <label>Picture <select id="set-quality"><option value="high">Best</option><option value="medium">Balanced</option><option value="low">Fast</option></select></label>
+    <label>Everglades gates <select id="set-gates"><option value="story">As in the story</option><option value="shut">Always shut</option><option value="open">Always open</option></select></label>
+    <label>Sound <input id="set-sound" type="range" min="0" max="1" step="0.05"></label>
+    <label>Radio <input id="set-music" type="range" min="0" max="1" step="0.05"></label>
+    <label>Camera speed <input id="set-sens" type="range" min="0.3" max="2.5" step="0.1"></label>
+    <label class="tick"><input id="set-invert" type="checkbox"> Turn the camera’s up and down around</label>
+    <label class="tick"><input id="set-voice" type="checkbox"> Read voices aloud</label></section>
+  <section id="key-list"><h3>Keys</h3><dl id="keys"></dl></section></div>
+  <details><summary>Where everything comes from</summary><div id="credits"></div></details>
+  <div class="row"><button id="restart">Start the story again</button></div>
+</div></div>
+
+<div id="title">
+  <div id="t-in"><h1>Flood Stage</h1>
+  <p id="t-sub">Miami, October 2025. The Everglades is full, and gates keep it out of the city. On Friday night somebody opens them. You know. The city does not.</p>
+  <div id="t-load"><div id="t-bar"><i></i></div><span id="t-note">Fetching the city</span></div>
+  <div id="t-go" hidden><div id="t-who" role="radiogroup" aria-label="Who you are"></div><div class="row"><button id="t-start" class="main"><b>Start the story</b><span>Six chapters</span></button><button id="t-flood"><b>Straight to the flood</b><span>One rescue, eight minutes</span></button><button id="t-free"><b>Just explore</b><span>A car and the whole city</span></button></div><label id="t-voice" class="tick" hidden><input type="checkbox"> Speak the characters’ lines aloud</label></div></div>
+  <p id="t-foot">Streets, buildings, tides, rain and river flow are real data for 2025. The height and speed of the flood are calculated from GloFAS river flow, read with riverpulse. The story is invented, and so are the open gates.</p>
+</div>
+<noscript>This game needs JavaScript.</noscript>
+<script>/* If the game never starts, say so. Once it runs, it reports its own trouble. */
+addEventListener('error', () => { if (window.flood) return; document.getElementById('t-bar').hidden = true; document.getElementById('t-note').textContent = 'The game could not start. Load the page again. If that does not help, try a current Chrome, Edge, Firefox or Safari.'; }, true);</script>
+<script type="module" src="js/main.js"></script>
+</body></html>
