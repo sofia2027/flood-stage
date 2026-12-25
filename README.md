@@ -32,8 +32,8 @@ has checked it yet. In a real flood, stay out of the water.
 
 ## What it needs
 
-A browser with WebGL 2. The game was tested in Chrome and Edge on Windows. Phones were only tried as phone-sized windows
-with touch on a computer. Firefox and Safari have not been tried.
+A browser with WebGL 2. The game was tested in Chrome and Edge on Windows. Phones were tried as phone-sized windows
+with touch on a computer, and once as a real phone. Firefox, and Safari on a computer, have not been tried.
 
 ## Data and credits
 
